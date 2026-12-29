@@ -38,10 +38,20 @@ jobs:
       - name: Build release APK
         run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Rename APK
+      - name: Sign APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/魔法声音-MagicVoice-v1.0.apk"
+          keytool -genkeypair -v -storetype PKCS12 -keystore magicvoice.p12 \
+            -alias magicvoice -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass magicvoice123 -keypass magicvoice123 \
+            -dname "CN=MagicVoice, OU=Local, O=MagicVoice, L=Local, ST=Local, C=CN"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks magicvoice.p12 --ks-key-alias magicvoice \
+            --ks-pass pass:magicvoice123 --key-pass pass:magicvoice123 \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --out dist/MagicVoice-v1.1.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/MagicVoice-v1.1.apk
           ls -lh dist/
 
       - name: Upload artifact
@@ -53,8 +63,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0
-          name: 魔法声音 MagicVoice v1.0
+          tag_name: v1.1
+          name: 魔法声音 MagicVoice v1.1
           body: |
             魔法声音 Android APP（强制合成语音标识，不可关闭）。
             安装后在同一 Wi-Fi 下扫码连接电脑端「魔法声音」服务即可使用。
