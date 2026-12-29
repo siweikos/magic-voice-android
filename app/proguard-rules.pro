@@ -1,0 +1,1 @@
+-keep class com.magicvoice.app.MainActivity$Bridge { *; }
